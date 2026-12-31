@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>الأميري نكسورا</title>
+<link rel="icon" href="/icon.png">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body data-theme="dark" data-view="phone">
+<header id="topbar">
+  <div class="brand"><img src="/icon.png" alt=""><div><b>الأميري نكسورا</b><small id="subtitle">مباشر · أفلام ومسلسلات · مباريات</small></div></div>
+  <nav id="mainTabs">
+    <button class="tab focusable" data-tab="home">الرئيسية</button>
+    <button class="tab focusable" data-tab="live">مباشر</button>
+    <button class="tab focusable" data-tab="ent">أفلام ومسلسلات</button>
+    <button class="tab focusable" data-tab="matches">مباريات</button>
+  </nav>
+  <div class="topIcons">
+    <button id="viewBtn" class="iconBtn focusable" title="طريقة العرض: جوال / شاشة">📱</button>
+    <button id="themeBtn" class="iconBtn focusable" title="الوضع: داكن / أبيض / هادئ">🌙</button>
+    <button id="refreshBtn" class="iconBtn focusable" title="تحديث المحتوى الحالي">⟳</button>
+    <button id="updatesBtn" class="iconBtn focusable" title="التحديثات">⬇</button>
+  </div>
+</header>
+
+<main>
+  <section id="view-home" class="view">
+    <div class="homeCards">
+      <button class="homeCard focusable" data-go="live"><span class="hcIcon">📺</span><b>مباشر</b><small id="liveCount">قنوات مباشرة من باقات A2</small></button>
+      <button class="homeCard focusable" data-go="ent"><span class="hcIcon">🎬</span><b>أفلام ومسلسلات</b><small>من MyCima بكل الأقسام والحلقات</small></button>
+      <button class="homeCard focusable" data-go="matches"><span class="hcIcon">⚽</span><b>مباريات</b><small>أمس · اليوم · الغد بتوقيت السعودية</small></button>
+    </div>
+    <div id="homeHistory" class="panel hidden"></div>
+    <div id="homeUpdates" class="panel"></div>
+  </section>
+
+  <section id="view-live" class="view hidden">
+    <div class="toolbar">
+      <input id="liveSearch" class="search focusable" type="search" placeholder="ابحث عن قناة...">
+      <div id="liveSources" class="chips"></div>
+    </div>
+    <div id="liveGroups" class="chips groups"></div>
+    <div id="liveStatus" class="status"></div>
+    <div id="liveGrid" class="grid"></div>
+    <button id="liveMore" class="moreBtn focusable hidden">عرض المزيد</button>
+    <div id="liveEmpty" class="empty hidden">لا توجد قنوات مطابقة</div>
+  </section>
+
+  <section id="view-ent" class="view hidden">
+    <div class="toolbar">
+      <input id="entSearch" class="search focusable" type="search" placeholder="ابحث في MyCima عن فيلم أو مسلسل...">
+      <button id="entSearchBtn" class="chip focusable">بحث</button>
+    </div>
+    <div id="entCats" class="chips groups"></div>
+    <div id="entStatus" class="status"></div>
+    <div id="entGrid" class="grid posters"></div>
+    <button id="entMore" class="moreBtn focusable hidden">الصفحة التالية</button>
+    <div id="entEmpty" class="empty hidden">لا توجد نتائج</div>
+  </section>
+  <section id="view-matches" class="view hidden">
+    <div class="toolbar">
+      <div id="matchDays" class="chips"></div>
+    </div>
+    <div id="matchStatus" class="status"></div>
+    <div id="matchList"></div>
+    <button id="matchRetry" class="moreBtn focusable hidden">إعادة المحاولة</button>
+  </section>
+</main>
+
+<div id="detail" class="overlay hidden">
+  <div class="detailCard">
+    <button class="closeBtn focusable" data-close="detail">✕</button>
+    <img id="detailPoster" alt="">
+    <div class="detailBody">
+      <h2 id="detailTitle"></h2>
+      <div id="detailMeta" class="muted"></div>
+      <div id="detailStory" class="muted"></div>
+      <div id="detailSeasons" class="chips"></div>
+      <h3>السيرفرات</h3>
+      <div id="detailServers" class="listBtns"></div>
+      <h3>الحلقات والمواسم</h3>
+      <div id="detailEpisodes" class="listBtns"></div>
+    </div>
+  </div>
+</div>
+
+<div id="updates" class="overlay hidden">
+  <div class="detailCard small">
+    <button class="closeBtn focusable" data-close="updates">✕</button>
+    <div class="detailBody"><h2>التحديثات</h2><div id="updatesBody"></div></div>
+  </div>
+</div>
+
+<div id="player" class="hidden">
+  <video id="video" playsinline webkit-playsinline preload="none"></video>
+  <span id="playerQualityFixed" class="pBadge hidden" title="الجودة الفعلية الجارية"></span>
+  <div id="playerTop">
+    <div class="pTitleWrap">
+      <div id="playerTitle"></div>
+      <div id="playerSub"></div>
+    </div>
+    <span id="playerLive" class="pBadge live hidden"><i></i> مباشر</span>
+    <span id="playerQuality" class="pBadge hidden"></span>
+    <button id="pClose" class="pClose focusable" title="إغلاق المشغل" aria-label="إغلاق المشغل">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+
+  <button id="pBigPlay" class="pBigPlay focusable" title="تشغيل / إيقاف" aria-label="تشغيل أو إيقاف">
+    <svg viewBox="0 0 24 24" width="46" height="46" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+  </button>
+
+  <div id="pLoading" class="hidden">
+    <span class="spinner"></span>
+    <span id="pLoadingText"></span>
+  </div>
+
+  <div id="playerBottom">
+    <div class="seekRow">
+      <span id="pCur" class="time">0:00</span>
+      <div class="seekWrap">
+        <div id="pBuf" class="seekBuf"></div>
+        <input id="pSeek" type="range" min="0" max="1000" step="1" value="0" aria-label="موضع التشغيل">
+      </div>
+      <span id="pDur" class="time">0:00</span>
+    </div>
+    <div id="playerBar">
+      <button class="pBtn focusable" id="pPlay" title="تشغيل / إيقاف" aria-label="تشغيل أو إيقاف">
+        <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+      </button>
+      <button class="pBtn focusable" id="pRew" title="رجوع 10 ثوان" aria-label="رجوع 10 ثوان">
+        <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9l5 4"/><path d="M6 9h7a6 6 0 1 1 0 12h-2"/><text x="10.2" y="16.4" font-size="6.3" fill="currentColor" stroke="none" font-family="Arial" font-weight="700">10</text></svg>
+      </button>
+      <button class="pBtn focusable" id="pFwd" title="تقديم 10 ثوان" aria-label="تقديم 10 ثوان">
+        <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 5l5 4-5 4"/><path d="M18 9h-7a6 6 0 1 0 0 12h2"/><text x="7.4" y="16.4" font-size="6.3" fill="currentColor" stroke="none" font-family="Arial" font-weight="700">10</text></svg>
+      </button>
+      <button class="pBtn focusable" id="pMute" title="كتم / إلغاء الكتم" aria-label="كتم الصوت">
+        <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><path d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4.5 4.5 0 0 1-1.5 3.35V8.65A4.5 4.5 0 0 1 16.5 12zm0-7.9v2.1a7.5 7.5 0 0 1 0 11.6v2.1a9.5 9.5 0 0 0 0-15.8z"/></svg>
+      </button>
+      <button class="pBtn focusable" id="pSpeed" title="سرعة التشغيل" aria-label="سرعة التشغيل">
+        <span id="pSpeedLabel" class="pText">1x</span>
+      </button>
+      <button class="pBtn focusable" id="pSubtitles" title="الترجمات" aria-label="الترجمات">
+        <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M6.5 14h4M13 14h4.5M6.5 10.5h4M13 10.5h4.5" stroke-linecap="round"/></svg>
+      </button>
+      <button class="pBtn focusable" id="pStretch" title="أبعاد العرض" aria-label="أبعاد العرض">
+        <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>
+      </button>
+      <button class="pBtn focusable" id="pQualities" title="الجودات" aria-label="الجودات">
+        <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="2" fill="currentColor" stroke="none"/><circle cx="8" cy="18" r="2" fill="currentColor" stroke="none"/></svg>
+      </button>
+      <button class="pBtn focusable" id="pAudio" title="المسارات الصوتية" aria-label="المسارات الصوتية">
+        <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4h3l4 3V7l-4 3H4z"/><path d="M15 9.5a4 4 0 0 1 0 5M17.5 7a7.5 7.5 0 0 1 0 10"/></svg>
+      </button>
+      <button class="pBtn focusable" id="pGroup" title="الباقة والمجموعة" aria-label="الباقة والمجموعة">
+        <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M8 4v16M12 9h5M12 13h5"/></svg>
+      </button>
+      <button class="pBtn focusable" id="pSources" title="مصادر التشغيل" aria-label="مصادر التشغيل">
+        <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16v12H4zM7 7V4h10v3"/><path d="M8 12h8M8 15h5"/></svg>
+      </button>
+      <button class="pBtn focusable hidden" id="pEpisodes" title="الحلقات" aria-label="الحلقات">
+        <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M7 5v14M3 9h4M3 15h4M10 10l4 2-4 2z" fill="currentColor"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div id="pMenu" class="hidden"></div>
+</div>
+
+<div id="toast" class="hidden"></div>
+<script src="/hls.min.js"></script>
+<script src="/dash.all.min.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>
