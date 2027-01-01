@@ -1,14 +1,13 @@
 {
   "schema": 1,
   "app": "الأميري نكسورا",
-  "version": "1.0.2",
-  "versionCode": 3,
+  "version": "1.0.3",
+  "versionCode": 4,
   "minAndroid": "6.0",
   "repoUrl": "https://github.com/m7372/tnex",
   "apkUrl": "https://raw.githubusercontent.com/m7372/tnex/main/AmiriNexora.apk",
   "releaseNotes": [
-    "رجع MyCima كمصدر إضافي جنب الوي TV: اختر المصدر من أعلى قسم أفلام ومسلسلات، وسيرفرات MyCima (Vidsharing عبر govid) بمسار حل التطبيق الأساسي نفسه، والجودة الفعلية بجانب الاسم.",
-    "الوي TV يبقى كما هو بمصدره المثبت، والمباشر والمباريات بدون تغيير."
+    "إصلاح انقطاع بث MyCima/Vidsharing: المقاطع تطلب مرة واحدة بنفس هيدرز الأساسي مع كوكيز المصدر ومهلات أطول للشبكة الضعيفة، والبدء من أقل جودة فعلية والجودة الفعلية بجانب الاسم."
   ],
   "upcoming": []
 }
