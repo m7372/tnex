@@ -121,6 +121,10 @@ public class Engine {
             if (path.equals("/api/a2/cats")) return json(apiA2Cats(u).toString());
             if (path.equals("/api/a2/items")) return json(apiA2Items(u).toString());
             if (path.equals("/api/a2/channel")) return json(apiA2Channel(u).toString());
+            if (path.equals("/api/sonix/cats")) return json(Sonix.cats().toString());
+            if (path.equals("/api/sonix/items")) return json(Sonix.items(q(u, "c")).toString());
+            if (path.equals("/api/sonix/search")) return json(Sonix.search(q(u, "c"), q(u, "q")).toString());
+            if (path.equals("/api/sonix/channel")) return json(Sonix.channel(q(u, "id")).toString());
             if (path.equals("/api/ent/list")) return json(("mycima".equals(q(u, "src"))
                     ? MyCima.list(q(u, "cat"), parseInt(q(u, "page"), 1))
                     : Aloy.list(q(u, "cat"), parseInt(q(u, "page"), 1))).toString());

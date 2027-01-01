@@ -38,7 +38,7 @@ var goBtns=document.querySelectorAll("[data-go]");
 for(var i=0;i<goBtns.length;i++)(function(b){b.onclick=function(){showTab(b.dataset.go)}})(goBtns[i]);
 
 /* ---------- live: A2 packages ---------- */
-var PACKAGES=[["genral","جنرال TV"],["tod","TOD"],["ostora","الأسطورة"],["aymane","ايمن TV"]];
+var PACKAGES=[["genral","جنرال TV"],["tod","TOD"],["ostora","الأسطورة"],["aymane","ايمن TV"],["sonix","SONIX"]];
 function pkgName(p){for(var i=0;i<PACKAGES.length;i++)if(PACKAGES[i][0]===p)return PACKAGES[i][1];return p}
 var liveLoaded=false,liveSource="all",liveCats=[],liveCat=null,liveSelKey=null,liveCatTitle="",liveItems=[],liveShown=0,liveFiltered=[],liveGen=0,liveCatReq=0,liveItemsSeq=0,liveStack=[],liveByPkg={};
 var LIVE_PAGE=120,deadLivePkgs={};
@@ -54,7 +54,7 @@ function rebuildLiveCats(pkgs){var arr=[];pkgs.forEach(function(p){(liveByPkg[p]
   if(key){for(var i=0;i<liveCats.length;i++)if(liveCats[i].pkg+"|"+liveCats[i].c===key){liveCat=i;break}}else liveCat=null;}
 function loadLiveCats(force){if(force)deadLivePkgs={};var gen=++liveGen;liveCatReq++;liveCats=[];liveCat=null;liveSelKey=null;liveCatTitle="";liveItems=[];liveStack=[];liveByPkg={};liveFiltered=[];liveShown=0;
   $("liveGrid").innerHTML="";$("liveMore").classList.add("hidden");$("liveEmpty").classList.add("hidden");buildLiveGroups();
-  $("liveStatus").textContent="جاري جلب أقسام الباقات من A2...";
+  $("liveStatus").textContent="جاري جلب أقسام الباقات...";
   var pkgs=liveSource==="all"?PACKAGES.map(function(x){return x[0]}):[liveSource];
   var pending=pkgs.length,errs=[],doneCount=0;
   function refreshStatus(){
@@ -68,7 +68,7 @@ function loadLiveCats(force){if(force)deadLivePkgs={};var gen=++liveGen;liveCatR
   $("liveCount").textContent="جاري جلب باقات A2...";
   if(!pkgs.length){refreshStatus();return}
   pkgs.forEach(function(p){
-    xhrJson("/api/a2/cats?p="+p+(force?"&force=1":""),function(e,d){
+    xhrJson(p==="sonix"?"/api/sonix/cats":"/api/a2/cats?p="+p+(force?"&force=1":""),function(e,d){
       if(gen!==liveGen)return;
       var cs=(d&&d.cats)||[];
       liveByPkg[p]=cs;doneCount++;
@@ -94,7 +94,7 @@ function selectLiveCat(i,auto){var c=liveCats[i];if(!c)return;var gen=liveGen,re
   liveCat=i;liveSelKey=c.pkg+"|"+c.c;liveCatTitle=c.title;liveStack=[];liveItems=[];liveItemsSeq++;
   buildLiveGroups();renderLive();
   $("liveStatus").textContent="جاري جلب قنوات "+c.title+"...";
-  xhrJson("/api/a2/items?p="+c.pkg+"&c="+encodeURIComponent(c.c||""),function(e,d){
+  xhrJson(c.pkg==="sonix"?"/api/sonix/items?c="+encodeURIComponent(c.c||""):"/api/a2/items?p="+c.pkg+"&c="+encodeURIComponent(c.c||""),function(e,d){
     if(gen!==liveGen||req!==liveCatReq)return;
     var items=((d&&d.items)||[]).map(function(it){it.pkg=c.pkg;it.cat=c;return it});
     if((e||(d&&(d.error||!d.ok)))&&!items.length){
@@ -104,7 +104,7 @@ function selectLiveCat(i,auto){var c=liveCats[i];if(!c)return;var gen=liveGen,re
     if(auto&&!items.length&&i+1<liveCats.length){selectLiveCat(i+1,true);return}
     liveItems=items;liveCatTitle=c.title;buildLiveGroups();applyLiveFilter();
     $("liveStatus").textContent=pkgName(c.pkg)+" · "+c.title+" · "+liveItems.length+" قناة"+
-      (liveItems.length?"":" (هذا القسم فارغ من مصدر A2 نفسه، اختر قسمًا آخر)");
+      (liveItems.length?"":" (هذا القسم فارغ من المصدر نفسه، اختر قسمًا آخر)");
   },45000);}
 function applyLiveFilter(){var q=$("liveSearch").value.trim().toLowerCase();
   liveFiltered=liveItems.filter(function(it){return !q||String(it.title||"").toLowerCase().indexOf(q)>=0});
@@ -121,7 +121,16 @@ function renderLiveMore(){var end=Math.min(liveFiltered.length,liveShown+LIVE_PA
   bindCards($("liveGrid"));}
 $("liveMore").onclick=renderLiveMore;
 var liveSearchT=null;
-$("liveSearch").oninput=function(){clearTimeout(liveSearchT);liveSearchT=setTimeout(applyLiveFilter,300)};
+$("liveSearch").oninput=function(){clearTimeout(liveSearchT);liveSearchT=setTimeout(function(){
+  var q=$("liveSearch").value.trim(),c=liveCats[liveCat];
+  if(c&&c.pkg==="sonix"&&q){var gen=liveGen,req=++liveCatReq;
+    $("liveStatus").textContent="جاري البحث في SONIX عن "+q+"...";
+    xhrJson("/api/sonix/search?c="+encodeURIComponent(c.c||"ar")+"&q="+encodeURIComponent(q),function(e,d){
+      if(gen!==liveGen||req!==liveCatReq)return;
+      var items=((d&&d.items)||[]).map(function(it){it.pkg="sonix";it.cat=c;return it});
+      liveItems=items;liveFiltered=items;liveShown=0;$("liveGrid").innerHTML="";renderLiveMore();
+      $("liveStatus").textContent="نتائج SONIX عن "+q+" · "+items.length+" قناة";},45000);return}
+  applyLiveFilter()},300)};
 function bindCards(grid){var bs=grid.querySelectorAll(".card:not([data-bound])");
   for(var i=0;i<bs.length;i++)(function(b){b.dataset.bound=1;b.onclick=function(){
     if(b.dataset.live!=null)openLiveItem(liveFiltered[parseInt(b.dataset.live,10)]);
@@ -139,7 +148,8 @@ function openLiveItem(it){if(!it)return;
     return;}
   playChannel(it,liveItems,liveCatTitle);}
 function playChannel(it,groupItems,groupTitle){var g=++playGen;showPlayerLoading("جاري جلب سيرفرات "+it.title+"...");
-  var url="/api/a2/channel?p="+it.pkg+"&c="+encodeURIComponent(it.c||"")+
+  var url=it.pkg==="sonix"?"/api/sonix/channel?id="+encodeURIComponent(it.ch||"")
+    :"/api/a2/channel?p="+it.pkg+"&c="+encodeURIComponent(it.c||"")+
     (it.sub!=null?"&sub="+encodeURIComponent(it.sub):"")+"&ch="+encodeURIComponent(it.ch||"");
   xhrJson(url,function(e,d){if(g!==playGen)return;var sv=(d&&d.servers)||[];
     if(!sv.length||e){hidePlayer();toast("لا توجد سيرفرات لهذه القناة حاليًا"+(e?" ("+e.message+")":""));return}
@@ -327,8 +337,8 @@ function playServerAt(o){var sv=o.servers||[],s=sv[o.idx];if(!s)return;var g=++p
       ? "تعذر تشغيل سيرفرات هذه القناة حاليًا"
       : "تعذر تشغيل كل سيرفرات هذا العمل من الوي TV حاليًا")+why+"، جرّب عملًا آخر أو أعد المحاولة لاحقًا");}};
   $("detail").classList.add("hidden");
-  if(s.direct!==false&&isDirectUrl(s.url)&&s.url.indexOf("<<R>>")<0){
-    openPlayer({title:title,baseTitle:o.baseTitle,url:s.url,h:s.h||"",kind:o.kind,item:o.item,servers:sv,
+  if(s.direct!==false&&(s.directPlay||isDirectUrl(s.url))&&s.url.indexOf("<<R>>")<0){
+    openPlayer({title:title,baseTitle:o.baseTitle,url:s.url,h:s.h||"",streamKind:s.kind||"",kind:o.kind,item:o.item,servers:sv,
       serverIndex:o.idx,groupItems:o.groupItems,groupTitle:o.groupTitle,sourceUrl:s.url,sourceLabel:s.label||"",onFail:next});return}
   showPlayerLoading("جاري استخراج البث من سيرفر "+(s.label||"المصدر")+"...");
   xhrJson("/api/resolve-url?url="+encodeURIComponent(s.url)+
