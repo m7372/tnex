@@ -1,13 +1,13 @@
 {
   "schema": 1,
   "app": "الأميري نكسورا",
-  "version": "1.0.3",
-  "versionCode": 4,
+  "version": "1.0.4",
+  "versionCode": 5,
   "minAndroid": "6.0",
   "repoUrl": "https://github.com/m7372/tnex",
   "apkUrl": "https://raw.githubusercontent.com/m7372/tnex/main/AmiriNexora.apk",
   "releaseNotes": [
-    "إصلاح انقطاع بث MyCima/Vidsharing: المقاطع تطلب مرة واحدة بنفس هيدرز الأساسي مع كوكيز المصدر ومهلات أطول للشبكة الضعيفة، والبدء من أقل جودة فعلية والجودة الفعلية بجانب الاسم."
+    "إضافة مصدر SONIX VIDEO في قسم مباشر جنب باقات A2: قنوات 15 دولة منها العربية وتركيا وقنوات أفلام عربية، مع بحث وتشغيل على المشغل الداخلي والجودة الفعلية بجانب الاسم. قسم أفلام ومسلسلات باقٍ مستقلًا بمصدريه ألوي TV وMyCima."
   ],
   "upcoming": []
 }
