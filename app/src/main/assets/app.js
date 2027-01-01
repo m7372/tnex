@@ -147,14 +147,29 @@ function playChannel(it,groupItems,groupTitle){var g=++playGen;showPlayerLoading
     playServerAt({title:(d&&d.title)||it.title,baseTitle:(d&&d.title)||it.title,item:it,servers:sv,idx:0,kind:"live",
       groupItems:groupItems||[],groupTitle:groupTitle||(it.cat?it.cat.title:"")});},60000);}
 
-/* ---------- entertainment: الوي TV ---------- */
-var ENT_CATS=[["movies","أفلام"],["series","مسلسلات"],["arabic_movies","أفلام عربي"],["foreign_movies","أفلام أجنبي"],
+/* ---------- entertainment: الوي TV + MyCima ---------- */
+var ENT_SOURCES=[["aloy","الوي TV"],["mycima","MyCima"]];
+var ENT_CATS_BY_SRC={
+ aloy:[["movies","أفلام"],["series","مسلسلات"],["arabic_movies","أفلام عربي"],["foreign_movies","أفلام أجنبي"],
   ["turkish_movies","أفلام تركية"],["hindi_movies","أفلام هندي"],["anime_movies","أفلام كرتون"],["arabic_series","مسلسلات عربي"],
   ["foreign_series","مسلسلات أجنبي"],["turkish_series","مسلسلات تركية"],["asian_series","مسلسلات آسيوية"],
   ["dubbed_series","مسلسلات مدبلجة"],["anime_series","مسلسلات كرتون"],["ramadan_series","مسلسلات رمضان"],
-  ["plays","مسرحيات وبرامج"]];
-var entLoaded=false,entCat="movies",entItems=[],entPage=1,entMaxPage=1,entGen=0,entSearchMode=false;
-function loadEnt(){entLoaded=true;buildEntCats();fetchEntPage(1,false)}
+  ["plays","مسرحيات وبرامج"]],
+ mycima:[["movies","أفلام"],["series","مسلسلات"],["arabic_movies","أفلام عربي"],["foreign_movies","أفلام أجنبي"],
+  ["hindi_movies","أفلام هندي"],["anime_movies","أفلام أنمي"],["arabic_series","مسلسلات عربي"],
+  ["foreign_series","مسلسلات أجنبي"],["turkish_series","مسلسلات تركية"],["dubbed_series","مسلسلات مدبلجة"],
+  ["anime_series","مسلسلات أنمي"],["wrestling","مصارعة"]]};
+var ENT_CATS=ENT_CATS_BY_SRC.aloy;
+var entLoaded=false,entSrc="aloy",entCat="movies",entItems=[],entPage=1,entMaxPage=1,entGen=0,entSearchMode=false;
+function srcLabel(){return entSrc==="mycima"?"MyCima":"الوي TV"}
+function buildEntSrc(){var h="";
+  ENT_SOURCES.forEach(function(c){h+='<button class="chip focusable'+(entSrc===c[0]?" on":"")+'" data-src="'+c[0]+'">المصدر: '+esc(c[1])+'</button>'});
+  $("entSrc").innerHTML=h;var bs=$("entSrc").querySelectorAll(".chip");
+  for(var i=0;i<bs.length;i++)(function(b){b.onclick=function(){
+    if(entSrc===b.dataset.src)return;
+    entSrc=b.dataset.src;ENT_CATS=ENT_CATS_BY_SRC[entSrc];entCat="movies";entSearchMode=false;
+    $("entSearch").value="";buildEntSrc();buildEntCats();fetchEntPage(1,false)}})(bs[i]);}
+function loadEnt(){entLoaded=true;buildEntSrc();buildEntCats();fetchEntPage(1,false)}
 function buildEntCats(){var h="";
   ENT_CATS.forEach(function(c){h+='<button class="chip focusable'+(!entSearchMode&&entCat===c[0]?" on":"")+'" data-c="'+c[0]+'">'+esc(c[1])+'</button>'});
   $("entCats").innerHTML=h;var bs=$("entCats").querySelectorAll(".chip");
@@ -163,14 +178,14 @@ function catLabel(id){for(var i=0;i<ENT_CATS.length;i++)if(ENT_CATS[i][0]===id)r
 function fetchEntPage(page,append){var gen=++entGen;entSearchMode=false;
   if(!append){entItems=[];$("entGrid").innerHTML="";$("entEmpty").classList.add("hidden")}
   $("entMore").classList.add("hidden");
-  $("entStatus").textContent="جاري جلب "+catLabel(entCat)+" من الوي TV · صفحة "+page+"...";
-  xhrJson("/api/ent/list?cat="+entCat+"&page="+page,function(e,d){
+  $("entStatus").textContent="جاري جلب "+catLabel(entCat)+" من "+srcLabel()+" · صفحة "+page+"...";
+  xhrJson("/api/ent/list?src="+entSrc+"&cat="+entCat+"&page="+page,function(e,d){
     if(gen!==entGen)return;
-    if(e){$("entStatus").textContent="تعذر جلب "+catLabel(entCat)+" من الوي TV ("+e.message+")، جرّب التحديث";
+    if(e){$("entStatus").textContent="تعذر جلب "+catLabel(entCat)+" من "+srcLabel()+" ("+e.message+")، جرّب التحديث";
       if(!entItems.length)$("entEmpty").classList.remove("hidden");return}
     var items=(d&&d.items)||[];
     entPage=(d&&d.page)||page;entMaxPage=(d&&d.maxPage)||1;
-    items.forEach(function(it){it.src="الوي TV · "+catLabel(entCat)});
+    items.forEach(function(it){it.src=srcLabel()+" · "+catLabel(entCat);it.entSrc=entSrc});
     entItems=append?entItems.concat(items):items;
     renderEnt();
     $("entStatus").textContent=catLabel(entCat)+" · صفحة "+entPage+" من "+entMaxPage+" · "+entItems.length+" عمل معروض";
@@ -180,17 +195,17 @@ function fetchEntPage(page,append){var gen=++entGen;entSearchMode=false;
 function renderEnt(){var h="";
   entItems.forEach(function(it,i){h+='<button class="card focusable" data-ent="'+i+'">'+
     (it.poster?'<img loading="lazy" src="'+esc(it.poster)+'" alt="">':'<span class="ini">'+esc(initials(it.title))+'</span>')+
-    '<span class="pBody"><b>'+esc(it.title)+'</b><br><small>'+esc(it.src||"الوي TV")+'</small></span></button>'});
+    '<span class="pBody"><b>'+esc(it.title)+'</b><br><small>'+esc(it.src||srcLabel())+'</small></span></button>'});
   $("entGrid").innerHTML=h;bindCards($("entGrid"));}
 $("entMore").onclick=function(){if(entPage<entMaxPage)fetchEntPage(entPage+1,true)};
 function doEntSearch(){var q=$("entSearch").value.trim();if(!q){toast("اكتب اسم الفيلم أو المسلسل أولًا");return}
   var gen=++entGen;entSearchMode=true;buildEntCats();
   entItems=[];$("entGrid").innerHTML="";$("entMore").classList.add("hidden");$("entEmpty").classList.add("hidden");
-  $("entStatus").textContent="جاري البحث في الوي TV عن: "+q+"...";
-  xhrJson("/api/ent/search?q="+encodeURIComponent(q),function(e,d){
+  $("entStatus").textContent="جاري البحث في "+srcLabel()+" عن: "+q+"...";
+  xhrJson("/api/ent/search?src="+entSrc+"&q="+encodeURIComponent(q),function(e,d){
     if(gen!==entGen)return;
-    if(e){$("entStatus").textContent="تعذر البحث في الوي TV ("+e.message+")";$("entEmpty").classList.remove("hidden");return}
-    entItems=((d&&d.items)||[]).map(function(it){it.src="الوي TV · بحث";return it});
+    if(e){$("entStatus").textContent="تعذر البحث في "+srcLabel()+" ("+e.message+")";$("entEmpty").classList.remove("hidden");return}
+    entItems=((d&&d.items)||[]).map(function(it){it.src=srcLabel()+" · بحث";it.entSrc=entSrc;return it});
     renderEnt();
     $("entStatus").textContent="نتائج البحث عن «"+q+"» · "+entItems.length+" عمل";
     $("entEmpty").classList.toggle("hidden",entItems.length>0);
@@ -198,25 +213,26 @@ function doEntSearch(){var q=$("entSearch").value.trim();if(!q){toast("اكتب 
 $("entSearchBtn").onclick=doEntSearch;
 $("entSearch").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();doEntSearch()}});
 
-/* ---------- detail: الوي TV servers + episodes ---------- */
+/* ---------- detail: servers + episodes (الوي TV / MyCima) ---------- */
 var detailItem=null,detailGen=0;
 function openDetail(it){if(!it||!it.url)return;detailItem=it;
-  $("detailTitle").textContent=it.title;$("detailMeta").textContent=it.src||"الوي TV";
+  var dsrc=it.entSrc||entSrc;
+  $("detailTitle").textContent=it.title;$("detailMeta").textContent=it.src||(dsrc==="mycima"?"MyCima":"الوي TV");
   $("detailStory").textContent="";$("detailSeasons").innerHTML="";
   var p=$("detailPoster");if(it.poster){p.src=it.poster;p.classList.remove("hidden")}else p.classList.add("hidden");
-  $("detailServers").innerHTML=loadingHtml("جاري جلب السيرفرات من الوي TV...");
+  $("detailServers").innerHTML=loadingHtml("جاري جلب السيرفرات من "+(dsrc==="mycima"?"MyCima":"الوي TV")+"...");
   $("detailEpisodes").innerHTML="";
   $("detail").classList.remove("hidden");
   var dg=++detailGen;
-  xhrJson("/api/ent/detail?url="+encodeURIComponent(it.url),function(e,d){
+  xhrJson("/api/ent/detail?src="+dsrc+"&url="+encodeURIComponent(it.url),function(e,d){
     if(dg!==detailGen)return;
-    if(e){$("detailServers").innerHTML='<span class="muted">تعذر جلب تفاصيل العمل من الوي TV ('+esc(e.message||"خطأ")+')</span>';return}
+    if(e){$("detailServers").innerHTML='<span class="muted">تعذر جلب تفاصيل العمل ('+esc(e.message||"خطأ")+')</span>';return}
     if(d.title)$("detailTitle").textContent=d.title;
     if(d.poster){p.src=d.poster;p.classList.remove("hidden");it.poster=d.poster}
     $("detailStory").textContent=d.story||"";
     var servers=(d.servers||[]).map(function(s){return{label:s.label||s.name||"سيرفر",url:s.url,direct:s.direct===true,referer:s.referer||"",h:s.h||""}});
     detailItem._servers=servers;
-    if(!servers.length)$("detailServers").innerHTML='<span class="muted">لا توجد سيرفرات لهذا العمل في الوي TV حاليًا</span>';
+    if(!servers.length)$("detailServers").innerHTML='<span class="muted">لا توجد سيرفرات لهذا العمل حاليًا</span>';
     else $("detailServers").innerHTML=servers.map(function(s,i){return '<button class="focusable" data-sv="'+i+'">▶ '+esc(s.label)+'</button>'}).join("");
     var bs=$("detailServers").querySelectorAll("button");
     for(var i=0;i<bs.length;i++)(function(b){b.onclick=function(){playEntServer(it,servers,parseInt(b.dataset.sv,10))}})(bs[i]);
@@ -238,13 +254,13 @@ function renderEpisodes(it,eps,dg){
   var eb=$("detailEpisodes").querySelectorAll("button");
   for(var j=0;j<eb.length;j++)(function(b){b.onclick=function(){
     var ep=eps[parseInt(b.dataset.ep,10)];
-    openDetail({title:(it.title||"")+" · "+(ep.title||""),poster:it.poster,url:ep.url,src:"الوي TV · حلقة"});
+    openDetail({title:(it.title||"")+" · "+(ep.title||""),poster:it.poster,url:ep.url,entSrc:it.entSrc||entSrc,src:((it.entSrc||entSrc)==="mycima"?"MyCima":"الوي TV")+" · حلقة"});
   }})(eb[j]);}
 function openSeasonSearch(it,season,dg){
   var base=String(it.title||"").replace(/الحلقة.*$/,"").replace(/الموسم\s+\S+/,"").trim();
   var q=base+" "+season.title.replace(/\s*مترجم.*$/,"").trim();
   $("detailEpisodes").innerHTML=loadingHtml("جاري جلب حلقات "+season.title+"...");
-  xhrJson("/api/ent/search?q="+encodeURIComponent(q),function(e,d){
+  xhrJson("/api/ent/search?src="+(it.entSrc||entSrc)+"&q="+encodeURIComponent(q),function(e,d){
     if(dg!==detailGen)return;
     if(e){$("detailEpisodes").innerHTML='<span class="muted">تعذر جلب حلقات '+esc(season.title)+' ('+esc(e.message)+')</span>';return}
     var items=((d&&d.items)||[]).map(function(x){return{url:x.url,title:x.title}});

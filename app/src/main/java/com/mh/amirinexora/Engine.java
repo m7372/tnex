@@ -121,8 +121,11 @@ public class Engine {
             if (path.equals("/api/a2/cats")) return json(apiA2Cats(u).toString());
             if (path.equals("/api/a2/items")) return json(apiA2Items(u).toString());
             if (path.equals("/api/a2/channel")) return json(apiA2Channel(u).toString());
-            if (path.equals("/api/ent/list")) return json(Aloy.list(q(u, "cat"), parseInt(q(u, "page"), 1)).toString());
-            if (path.equals("/api/ent/search")) return json(Aloy.search(q(u, "q")).toString());
+            if (path.equals("/api/ent/list")) return json(("mycima".equals(q(u, "src"))
+                    ? MyCima.list(q(u, "cat"), parseInt(q(u, "page"), 1))
+                    : Aloy.list(q(u, "cat"), parseInt(q(u, "page"), 1))).toString());
+            if (path.equals("/api/ent/search")) return json(("mycima".equals(q(u, "src"))
+                    ? MyCima.search(q(u, "q")) : Aloy.search(q(u, "q"))).toString());
             if (path.equals("/api/ent/detail")) return json(apiEntDetail(u).toString());
             if (path.equals("/api/matches")) return json(Matches.day(q(u, "date")).toString());
             if (path.equals("/api/resolve-url")) return json(apiResolveUrl(u).toString());
@@ -208,16 +211,18 @@ public class Engine {
     }
 
     private JSONObject apiEntDetail(Uri u) throws Exception {
-        JSONObject o = Aloy.detail(q(u, "url"));
+        boolean mycima = "mycima".equals(q(u, "src"));
+        JSONObject o = mycima ? MyCima.detail(q(u, "url")) : Aloy.detail(q(u, "url"));
         JSONArray servers = o.optJSONArray("servers");
         if (servers != null) {
             for (int i = 0; i < servers.length(); i++) {
                 JSONObject s = servers.getJSONObject(i);
                 JSONObject headers = new JSONObject();
-                headers.put("User-Agent", Api.BROWSER_UA);
+                // MyCima/govid كما في الأساسي: UA سطح مكتب؛ الوي: UA المتصفح
+                headers.put("User-Agent", mycima ? Core.DESKTOP_UA : Api.BROWSER_UA);
                 // Referer صفحة العمل نفسها كما حددها المصدر
                 String ref = s.optString("referer", "");
-                headers.put("Referer", ref.isEmpty() ? Aloy.BASE + "/" : ref);
+                headers.put("Referer", ref.isEmpty() ? (mycima ? MyCima.BASE + "/" : Aloy.BASE + "/") : ref);
                 s.put("headers", headers);
                 s.put("h", Core.b64Url(headers.toString()));
             }

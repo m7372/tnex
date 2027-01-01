@@ -28,8 +28,8 @@ KS_PASS = _ks_pass()
 KS_ALIAS = "amirinexora"
 APP_PACKAGE = "com.mh.amirinexora"
 APP_LABEL = "الأميري نكسورا"
-APP_VERSION = "1.0.1"
-APP_VERSION_CODE = 2
+APP_VERSION = "1.0.2"
+APP_VERSION_CODE = 3
 APK_NAME = "AmiriNexora"
 
 ANDROID_NS = "http://schemas.android.com/apk/res/android"
