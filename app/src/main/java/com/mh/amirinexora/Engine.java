@@ -26,7 +26,7 @@ import java.util.Set;
 import java.util.TreeMap;
 
 /**
- * محرك الأميري نكسورا داخل WebView: أصول الواجهة، واجهات A2/MyCima/المباريات،
+ * محرك الأميري نكسورا داخل WebView: أصول الواجهة، واجهات A2/الوي TV/المباريات،
  * وبروكسي محلي للبث يمرّر الهيدرز ويعيد كتابة قوائم HLS/DASH.
  */
 public class Engine {
@@ -121,9 +121,9 @@ public class Engine {
             if (path.equals("/api/a2/cats")) return json(apiA2Cats(u).toString());
             if (path.equals("/api/a2/items")) return json(apiA2Items(u).toString());
             if (path.equals("/api/a2/channel")) return json(apiA2Channel(u).toString());
-            if (path.equals("/api/mycima/list")) return json(MyCima.list(q(u, "cat"), parseInt(q(u, "page"), 1)).toString());
-            if (path.equals("/api/mycima/search")) return json(MyCima.search(q(u, "q")).toString());
-            if (path.equals("/api/mycima/detail")) return json(apiMyCimaDetail(u).toString());
+            if (path.equals("/api/ent/list")) return json(Aloy.list(q(u, "cat"), parseInt(q(u, "page"), 1)).toString());
+            if (path.equals("/api/ent/search")) return json(Aloy.search(q(u, "q")).toString());
+            if (path.equals("/api/ent/detail")) return json(apiEntDetail(u).toString());
             if (path.equals("/api/matches")) return json(Matches.day(q(u, "date")).toString());
             if (path.equals("/api/resolve-url")) return json(apiResolveUrl(u).toString());
             return json(Core.errorJson("مسار غير معروف"));
@@ -195,7 +195,9 @@ public class Engine {
                 JSONObject headers = s.optJSONObject("headers");
                 if (headers == null) headers = new JSONObject();
                 if (headers.optString("User-Agent", "").isEmpty()) {
-                    headers.put("User-Agent", Core.DEFAULT_UA);
+                    // mono.json بلا UA (TOD): UA جنرال من A2، فالمضيفات نفسها وتعمل به عند المستخدم
+                    headers.put("User-Agent", s.optString("url").toLowerCase(Locale.ROOT).contains("mono.json")
+                            ? Core.GENRAL_UA : Core.DEFAULT_UA);
                 }
                 s.put("headers", headers);
                 s.put("h", Core.b64Url(headers.toString()));
@@ -205,15 +207,17 @@ public class Engine {
         return o;
     }
 
-    private JSONObject apiMyCimaDetail(Uri u) throws Exception {
-        JSONObject o = MyCima.detail(q(u, "url"));
+    private JSONObject apiEntDetail(Uri u) throws Exception {
+        JSONObject o = Aloy.detail(q(u, "url"));
         JSONArray servers = o.optJSONArray("servers");
         if (servers != null) {
             for (int i = 0; i < servers.length(); i++) {
                 JSONObject s = servers.getJSONObject(i);
                 JSONObject headers = new JSONObject();
                 headers.put("User-Agent", Api.BROWSER_UA);
-                headers.put("Referer", MyCima.BASE + "/");
+                // Referer صفحة العمل نفسها كما حددها المصدر
+                String ref = s.optString("referer", "");
+                headers.put("Referer", ref.isEmpty() ? Aloy.BASE + "/" : ref);
                 s.put("headers", headers);
                 s.put("h", Core.b64Url(headers.toString()));
             }
@@ -245,21 +249,27 @@ public class Engine {
         String url = q(u, "url");
         String referer = q(u, "referer");
         if (!Core.isHttp(url)) throw new IOException("رابط غير صالح");
-        String ck = url + "\n" + referer;
+        // توكن هيدرز A2 يرافق الاستخراج نفسه، لا البروكسي فقط
+        Map<String, String> inHeaders = headersFromToken(q(u, "h"));
+        String ck = url + "\n" + referer + "\n" + q(u, "h");
         boolean fresh = "1".equals(q(u, "fresh"));
         Extractor.Resolved r = fresh ? null : (Extractor.Resolved) cacheGet(RESOLVE_CACHE, ck, RESOLVE_TTL);
         if (r == null) {
-            r = Extractor.resolve(url, Api.BROWSER_UA, referer);
+            r = Extractor.resolve(url, Api.BROWSER_UA, referer, inHeaders);
             if (r != null) cachePut(RESOLVE_CACHE, ck, r);
         }
         if (r == null) throw new IOException("تعذر استخراج البث من هذا السيرفر");
         JSONObject headers = new JSONObject();
+        if (r.headers != null) {
+            for (Map.Entry<String, String> e : r.headers.entrySet()) headers.put(e.getKey(), e.getValue());
+        }
         headers.put("User-Agent", r.ua == null || r.ua.isEmpty() ? Api.BROWSER_UA : r.ua);
         String ref = r.referer != null && !r.referer.isEmpty() ? r.referer : referer;
         if (ref != null && !ref.isEmpty()) headers.put("Referer", ref);
         JSONObject out = new JSONObject();
         out.put("ok", true);
         out.put("url", r.url);
+        out.put("kind", r.kind);
         out.put("headers", headers);
         out.put("h", Core.b64Url(headers.toString()));
         return out;
@@ -336,7 +346,8 @@ public class Engine {
 
     private static String sanitizeUpstreamUrl(String raw) {
         if (raw == null) return "";
-        String s = raw.trim().replace(" ", "%20");
+        // ترميز غير ASCII (عربي في روابط البث) حتى لا يرفضه HttpURLConnection
+        String s = Extractor.encodeUrl(raw.trim().replace(" ", "%20"));
         s = s.replace("|", "%7C");
         return s;
     }
@@ -409,6 +420,8 @@ public class Engine {
         Set<String> uas = new LinkedHashSet<>();
         String primary = headers.get("User-Agent");
         if (primary != null && !primary.isEmpty()) uas.add(primary);
+        uas.add(Core.GENRAL_UA);
+        uas.add(Api.BROWSER_UA);
         uas.add("okhttp/5.4.0");
         uas.add(Core.DEFAULT_UA);
         uas.add("Lavf/60.16.100");
@@ -511,16 +524,6 @@ public class Engine {
         } catch (Exception e) { return false; }
     }
 
-    private static final Set<String> FORWARD_HEADERS = new LinkedHashSet<>();
-    static {
-        FORWARD_HEADERS.add("user-agent");
-        FORWARD_HEADERS.add("referer");
-        FORWARD_HEADERS.add("origin");
-        FORWARD_HEADERS.add("cookie");
-        FORWARD_HEADERS.add("accept");
-        FORWARD_HEADERS.add("accept-language");
-    }
-
     private Map<String, String> headersFromToken(String token) {
         Map<String, String> out = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
         if (token == null || token.isEmpty()) return out;
@@ -529,8 +532,9 @@ public class Engine {
             Iterator<String> it = h.keys();
             while (it.hasNext()) {
                 String k = it.next();
-                String lk = k.toLowerCase(Locale.ROOT);
-                if (!FORWARD_HEADERS.contains(lk)) continue;
+                // كل هيدرز A2 تمر (use-multi-hosts/key/id...) عدا ما يكسر الطلب
+                if (k.equalsIgnoreCase("host") || k.equalsIgnoreCase("content-length")
+                        || k.equalsIgnoreCase("connection") || k.equalsIgnoreCase("accept-encoding")) continue;
                 String v = safeHeaderValue(h.optString(k, ""));
                 if (!v.isEmpty()) out.put(k, v);
             }
@@ -611,6 +615,12 @@ public class Engine {
                 mime = "audio/mpeg";
             } else if (hn >= 2 && (head[0] & 0xFF) == 0xFF && ((head[1] & 0xE0) == 0xE0)) {
                 mime = "audio/mpeg";
+            } else if (up.code >= 400) {
+                // فشل سريع: نعيد كود المصدر نفسه (401/403...) حتى ينتقل المشغل للسيرفر التالي فورًا
+                int code = up.code;
+                closeUpstream(up);
+                return simple(code, reason(code), "text/plain",
+                        "المصدر رد " + code + " (" + reason(code) + ")");
             } else if (mime.toLowerCase(Locale.ROOT).startsWith("text/html") || mime.toLowerCase(Locale.ROOT).startsWith("image/")) {
                 closeUpstream(up);
                 return simple(502, "Bad Gateway", "text/plain", "المصدر أرجع صفحة أو صورة وليس بث فيديو");

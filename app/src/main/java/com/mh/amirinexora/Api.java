@@ -99,13 +99,11 @@ public final class Api {
         c.setInstanceFollowRedirects(true);
         c.setRequestProperty("User-Agent", BROWSER_UA);
         c.setRequestProperty("Accept-Language", "ar,en;q=0.9");
-        c.setRequestProperty("Sec-Fetch-Dest", "document");
-        c.setRequestProperty("Sec-Fetch-Mode", "navigate");
+        // لا Origin ولا Sec-Fetch تلقائيًا: يتعارضان مع طلبات embed وبوابات مثل govid،
+        // والأساسي لا يرسلهما. Referer الافتراضي أصل الرابط نفسه فقط.
         try {
             java.net.URI u = new java.net.URI(url);
-            String host = u.getHost();
-            c.setRequestProperty("Referer", u.getScheme() + "://" + host + "/");
-            c.setRequestProperty("Origin", u.getScheme() + "://" + host);
+            c.setRequestProperty("Referer", u.getScheme() + "://" + u.getHost() + "/");
         } catch (Exception ignored) {}
         c.setRequestProperty("Accept", "application/json, text/html, */*");
         if (headers != null) for (Map.Entry<String, String> h : headers.entrySet()) c.setRequestProperty(h.getKey(), h.getValue());
@@ -144,7 +142,7 @@ public final class Api {
     }
 
 
-    /** POST نموذج (بحث MyCima وجلسة المباريات تمر عبر Matches بنفسها). */
+    /** POST نموذج. */
     public static String postForm(String url, Map<String, String> fields, Map<String, String> headers) throws IOException {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
         relax(c, url);

@@ -147,11 +147,12 @@ function playChannel(it,groupItems,groupTitle){var g=++playGen;showPlayerLoading
     playServerAt({title:(d&&d.title)||it.title,baseTitle:(d&&d.title)||it.title,item:it,servers:sv,idx:0,kind:"live",
       groupItems:groupItems||[],groupTitle:groupTitle||(it.cat?it.cat.title:"")});},60000);}
 
-/* ---------- entertainment: MyCima ---------- */
+/* ---------- entertainment: الوي TV ---------- */
 var ENT_CATS=[["movies","أفلام"],["series","مسلسلات"],["arabic_movies","أفلام عربي"],["foreign_movies","أفلام أجنبي"],
-  ["hindi_movies","أفلام هندي"],["anime_movies","أفلام أنمي"],["arabic_series","مسلسلات عربي"],
-  ["foreign_series","مسلسلات أجنبي"],["turkish_series","مسلسلات تركية"],["dubbed_series","مسلسلات مدبلجة"],
-  ["anime_series","مسلسلات أنمي"],["wrestling","مصارعة"]];
+  ["turkish_movies","أفلام تركية"],["hindi_movies","أفلام هندي"],["anime_movies","أفلام كرتون"],["arabic_series","مسلسلات عربي"],
+  ["foreign_series","مسلسلات أجنبي"],["turkish_series","مسلسلات تركية"],["asian_series","مسلسلات آسيوية"],
+  ["dubbed_series","مسلسلات مدبلجة"],["anime_series","مسلسلات كرتون"],["ramadan_series","مسلسلات رمضان"],
+  ["plays","مسرحيات وبرامج"]];
 var entLoaded=false,entCat="movies",entItems=[],entPage=1,entMaxPage=1,entGen=0,entSearchMode=false;
 function loadEnt(){entLoaded=true;buildEntCats();fetchEntPage(1,false)}
 function buildEntCats(){var h="";
@@ -162,14 +163,14 @@ function catLabel(id){for(var i=0;i<ENT_CATS.length;i++)if(ENT_CATS[i][0]===id)r
 function fetchEntPage(page,append){var gen=++entGen;entSearchMode=false;
   if(!append){entItems=[];$("entGrid").innerHTML="";$("entEmpty").classList.add("hidden")}
   $("entMore").classList.add("hidden");
-  $("entStatus").textContent="جاري جلب "+catLabel(entCat)+" من MyCima · صفحة "+page+"...";
-  xhrJson("/api/mycima/list?cat="+entCat+"&page="+page,function(e,d){
+  $("entStatus").textContent="جاري جلب "+catLabel(entCat)+" من الوي TV · صفحة "+page+"...";
+  xhrJson("/api/ent/list?cat="+entCat+"&page="+page,function(e,d){
     if(gen!==entGen)return;
-    if(e){$("entStatus").textContent="تعذر جلب "+catLabel(entCat)+" من MyCima ("+e.message+")، جرّب التحديث";
+    if(e){$("entStatus").textContent="تعذر جلب "+catLabel(entCat)+" من الوي TV ("+e.message+")، جرّب التحديث";
       if(!entItems.length)$("entEmpty").classList.remove("hidden");return}
     var items=(d&&d.items)||[];
     entPage=(d&&d.page)||page;entMaxPage=(d&&d.maxPage)||1;
-    items.forEach(function(it){it.src="MyCima · "+catLabel(entCat)});
+    items.forEach(function(it){it.src="الوي TV · "+catLabel(entCat)});
     entItems=append?entItems.concat(items):items;
     renderEnt();
     $("entStatus").textContent=catLabel(entCat)+" · صفحة "+entPage+" من "+entMaxPage+" · "+entItems.length+" عمل معروض";
@@ -179,17 +180,17 @@ function fetchEntPage(page,append){var gen=++entGen;entSearchMode=false;
 function renderEnt(){var h="";
   entItems.forEach(function(it,i){h+='<button class="card focusable" data-ent="'+i+'">'+
     (it.poster?'<img loading="lazy" src="'+esc(it.poster)+'" alt="">':'<span class="ini">'+esc(initials(it.title))+'</span>')+
-    '<span class="pBody"><b>'+esc(it.title)+'</b><br><small>'+esc(it.src||"MyCima")+'</small></span></button>'});
+    '<span class="pBody"><b>'+esc(it.title)+'</b><br><small>'+esc(it.src||"الوي TV")+'</small></span></button>'});
   $("entGrid").innerHTML=h;bindCards($("entGrid"));}
 $("entMore").onclick=function(){if(entPage<entMaxPage)fetchEntPage(entPage+1,true)};
 function doEntSearch(){var q=$("entSearch").value.trim();if(!q){toast("اكتب اسم الفيلم أو المسلسل أولًا");return}
   var gen=++entGen;entSearchMode=true;buildEntCats();
   entItems=[];$("entGrid").innerHTML="";$("entMore").classList.add("hidden");$("entEmpty").classList.add("hidden");
-  $("entStatus").textContent="جاري البحث في MyCima عن: "+q+"...";
-  xhrJson("/api/mycima/search?q="+encodeURIComponent(q),function(e,d){
+  $("entStatus").textContent="جاري البحث في الوي TV عن: "+q+"...";
+  xhrJson("/api/ent/search?q="+encodeURIComponent(q),function(e,d){
     if(gen!==entGen)return;
-    if(e){$("entStatus").textContent="تعذر البحث في MyCima ("+e.message+")";$("entEmpty").classList.remove("hidden");return}
-    entItems=((d&&d.items)||[]).map(function(it){it.src="MyCima · بحث";return it});
+    if(e){$("entStatus").textContent="تعذر البحث في الوي TV ("+e.message+")";$("entEmpty").classList.remove("hidden");return}
+    entItems=((d&&d.items)||[]).map(function(it){it.src="الوي TV · بحث";return it});
     renderEnt();
     $("entStatus").textContent="نتائج البحث عن «"+q+"» · "+entItems.length+" عمل";
     $("entEmpty").classList.toggle("hidden",entItems.length>0);
@@ -197,25 +198,25 @@ function doEntSearch(){var q=$("entSearch").value.trim();if(!q){toast("اكتب 
 $("entSearchBtn").onclick=doEntSearch;
 $("entSearch").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();doEntSearch()}});
 
-/* ---------- detail: MyCima servers + episodes + seasons ---------- */
+/* ---------- detail: الوي TV servers + episodes ---------- */
 var detailItem=null,detailGen=0;
 function openDetail(it){if(!it||!it.url)return;detailItem=it;
-  $("detailTitle").textContent=it.title;$("detailMeta").textContent=it.src||"MyCima";
+  $("detailTitle").textContent=it.title;$("detailMeta").textContent=it.src||"الوي TV";
   $("detailStory").textContent="";$("detailSeasons").innerHTML="";
   var p=$("detailPoster");if(it.poster){p.src=it.poster;p.classList.remove("hidden")}else p.classList.add("hidden");
-  $("detailServers").innerHTML=loadingHtml("جاري جلب السيرفرات من MyCima...");
+  $("detailServers").innerHTML=loadingHtml("جاري جلب السيرفرات من الوي TV...");
   $("detailEpisodes").innerHTML="";
   $("detail").classList.remove("hidden");
   var dg=++detailGen;
-  xhrJson("/api/mycima/detail?url="+encodeURIComponent(it.url),function(e,d){
+  xhrJson("/api/ent/detail?url="+encodeURIComponent(it.url),function(e,d){
     if(dg!==detailGen)return;
-    if(e){$("detailServers").innerHTML='<span class="muted">تعذر جلب تفاصيل العمل من MyCima ('+esc(e.message||"خطأ")+')</span>';return}
+    if(e){$("detailServers").innerHTML='<span class="muted">تعذر جلب تفاصيل العمل من الوي TV ('+esc(e.message||"خطأ")+')</span>';return}
     if(d.title)$("detailTitle").textContent=d.title;
     if(d.poster){p.src=d.poster;p.classList.remove("hidden");it.poster=d.poster}
     $("detailStory").textContent=d.story||"";
-    var servers=(d.servers||[]).map(function(s){return{label:s.label||s.name||"سيرفر",url:s.url,direct:false,referer:s.referer||"",h:s.h||""}});
+    var servers=(d.servers||[]).map(function(s){return{label:s.label||s.name||"سيرفر",url:s.url,direct:s.direct===true,referer:s.referer||"",h:s.h||""}});
     detailItem._servers=servers;
-    if(!servers.length)$("detailServers").innerHTML='<span class="muted">لا توجد سيرفرات لهذا العمل في MyCima حاليًا</span>';
+    if(!servers.length)$("detailServers").innerHTML='<span class="muted">لا توجد سيرفرات لهذا العمل في الوي TV حاليًا</span>';
     else $("detailServers").innerHTML=servers.map(function(s,i){return '<button class="focusable" data-sv="'+i+'">▶ '+esc(s.label)+'</button>'}).join("");
     var bs=$("detailServers").querySelectorAll("button");
     for(var i=0;i<bs.length;i++)(function(b){b.onclick=function(){playEntServer(it,servers,parseInt(b.dataset.sv,10))}})(bs[i]);
@@ -237,13 +238,13 @@ function renderEpisodes(it,eps,dg){
   var eb=$("detailEpisodes").querySelectorAll("button");
   for(var j=0;j<eb.length;j++)(function(b){b.onclick=function(){
     var ep=eps[parseInt(b.dataset.ep,10)];
-    openDetail({title:(it.title||"")+" · "+(ep.title||""),poster:it.poster,url:ep.url,src:"MyCima · حلقة"});
+    openDetail({title:(it.title||"")+" · "+(ep.title||""),poster:it.poster,url:ep.url,src:"الوي TV · حلقة"});
   }})(eb[j]);}
 function openSeasonSearch(it,season,dg){
   var base=String(it.title||"").replace(/الحلقة.*$/,"").replace(/الموسم\s+\S+/,"").trim();
   var q=base+" "+season.title.replace(/\s*مترجم.*$/,"").trim();
   $("detailEpisodes").innerHTML=loadingHtml("جاري جلب حلقات "+season.title+"...");
-  xhrJson("/api/mycima/search?q="+encodeURIComponent(q),function(e,d){
+  xhrJson("/api/ent/search?q="+encodeURIComponent(q),function(e,d){
     if(dg!==detailGen)return;
     if(e){$("detailEpisodes").innerHTML='<span class="muted">تعذر جلب حلقات '+esc(season.title)+' ('+esc(e.message)+')</span>';return}
     var items=((d&&d.items)||[]).map(function(x){return{url:x.url,title:x.title}});
@@ -303,21 +304,22 @@ $("matchRetry").onclick=function(){loadMatches(matchDay)};
 /* ---------- playback helpers (internal player only, servers tried in order) ---------- */
 function playServerAt(o){var sv=o.servers||[],s=sv[o.idx];if(!s)return;var g=++playGen;
   var title=o.baseTitle&&s.label?o.baseTitle+" · "+s.label:(o.title||"");
-  var next=function(){if(o.idx+1<sv.length){toast("تعذر سيرفر "+(s.label||"")+"، أجرّب السيرفر التالي...");
+  var next=function(reason){var why=reason?(" ("+reason+")"):"";
+    if(o.idx+1<sv.length){toast("تعذر سيرفر "+(s.label||"")+why+"، أجرّب السيرفر التالي...");
       playServerAt({title:o.baseTitle||o.title,baseTitle:o.baseTitle,item:o.item,servers:sv,idx:o.idx+1,kind:o.kind,groupItems:o.groupItems,groupTitle:o.groupTitle});}
-    else {showPlayerFail(o.kind==="live"
-      ? "تعذر تشغيل سيرفرات هذه القناة حاليًا، جرّب قناة أخرى أو حدّث لاحقًا"
-      : "تعذر تشغيل كل سيرفرات هذا العمل من MyCima حاليًا، جرّب عملًا آخر أو أعد المحاولة لاحقًا");}};
+    else {showPlayerFail((o.kind==="live"
+      ? "تعذر تشغيل سيرفرات هذه القناة حاليًا"
+      : "تعذر تشغيل كل سيرفرات هذا العمل من الوي TV حاليًا")+why+"، جرّب عملًا آخر أو أعد المحاولة لاحقًا");}};
   $("detail").classList.add("hidden");
   if(s.direct!==false&&isDirectUrl(s.url)&&s.url.indexOf("<<R>>")<0){
     openPlayer({title:title,baseTitle:o.baseTitle,url:s.url,h:s.h||"",kind:o.kind,item:o.item,servers:sv,
       serverIndex:o.idx,groupItems:o.groupItems,groupTitle:o.groupTitle,sourceUrl:s.url,sourceLabel:s.label||"",onFail:next});return}
   showPlayerLoading("جاري استخراج البث من سيرفر "+(s.label||"المصدر")+"...");
   xhrJson("/api/resolve-url?url="+encodeURIComponent(s.url)+
-    "&referer="+encodeURIComponent(s.referer||"")+"&fresh=1",function(e,d){
+    "&referer="+encodeURIComponent(s.referer||"")+"&h="+encodeURIComponent(s.h||"")+"&fresh=1",function(e,d){
     if(g!==playGen)return;
-    if(e||!d||!d.ok||!d.url){next();return}
-    openPlayer({title:title,baseTitle:o.baseTitle,url:d.url,h:d.h||"",kind:o.kind,item:o.item,servers:sv,
+    if(e||!d||!d.ok||!d.url){next(e&&e.message?e.message:"تعذر استخراج البث");return}
+    openPlayer({title:title,baseTitle:o.baseTitle,url:d.url,h:d.h||"",streamKind:d.kind||"",kind:o.kind,item:o.item,servers:sv,
       serverIndex:o.idx,groupItems:o.groupItems,groupTitle:o.groupTitle,sourceUrl:s.url,sourceLabel:s.label||"",onFail:next});},70000);}
 function playEntServer(it,servers,idx){playServerAt({title:it.title,baseTitle:it.title,item:it,servers:servers,idx:idx,kind:"ent"})}
 var closeBtns=document.querySelectorAll("[data-close]");
@@ -454,7 +456,7 @@ function showMenu(title,items){if(!items||!items.length){toast("لا توجد خ
   for(var i=0;i<bs.length;i++)(function(b){b.onclick=function(){var it=items[parseInt(b.dataset.i,10)];hideMenu(true);if(it&&it.fn)it.fn();showControls();}})(bs[i]);
   var first=bs.length?bs[0]:$("menuClose");if(first)try{first.focus()}catch(e){}}
 function openPlayer(opts){var g=playGen,fired=false,fail=opts.onFail;
-  opts.onFail=function(){if(fired||g!==playGen)return;fired=true;stopPlayback();if(fail)fail();else showPlayerFail("تعذر تشغيل هذا المصدر، جرّب مصدرًا آخر")};
+  opts.onFail=function(reason){if(fired||g!==playGen)return;fired=true;stopPlayback();if(fail)fail(reason);else showPlayerFail("تعذر تشغيل هذا المصدر"+(reason?" ("+reason+")":"")+"، جرّب مصدرًا آخر")};
   saveProgress(false);opts.resumePos=findResume(opts);opts.resumeApplied=false;
   cur=opts;hideMenu(true);$("player").classList.remove("hidden","failed","loading");
   $("playerTitle").textContent=opts.title||"";$("playerSub").textContent=opts.subtitle||"";
@@ -466,25 +468,25 @@ function openPlayer(opts){var g=playGen,fired=false,fail=opts.onFail;
   $("player").classList.add("paused","controls-on");pLoadingShow("جاري بدء البث...");clearTimeout(hideTimer);
   if(window.Android&&Android.setImmersive)Android.setImmersive(true);if(window.Android&&Android.keepAwake)Android.keepAwake(true);
   if(viewMode==="tv"){try{$("pPlay").focus()}catch(e){}}
-  startStream(opts.url,opts.h);}
+  startStream(opts.url,opts.h,opts.streamKind);}
 function armLoadTimeout(){clearTimeout(loadTimer);
-  loadTimer=setTimeout(function(){if($("player").classList.contains("hidden"))return;if(video.paused||video.readyState<3){if(cur&&cur.onFail)cur.onFail();else showPlayerFail("تعذر بدء البث، جرّب مصدرًا آخر")}},LOAD_WAIT)}
+  loadTimer=setTimeout(function(){if($("player").classList.contains("hidden"))return;if(video.paused||video.readyState<3){if(cur&&cur.onFail)cur.onFail("انتهت مهلة بدء البث");else showPlayerFail("تعذر بدء البث، جرّب مصدرًا آخر")}},LOAD_WAIT)}
 function gotData(){if(!loadTimer&&video.readyState<3&&!$("player").classList.contains("hidden"))armLoadTimeout()}
-function startStream(url,h){stopPlayback();try{video.currentTime=0}catch(e){}resetTimeUI();netRetries=0;$("player").classList.add("loading");pLoadingShow("جاري بدء البث...");armLoadTimeout();
+function startStream(url,h,streamKind){stopPlayback();try{video.currentTime=0}catch(e){}resetTimeUI();netRetries=0;$("player").classList.add("loading");pLoadingShow("جاري بدء البث...");armLoadTimeout();
   var low=String(url||"").toLowerCase(),src=proxyUrl(url,h);
-  if(isDashUrl(low)){if(window.dashjs){startDash(src);return}if(cur&&cur.onFail)cur.onFail();return}
-  if(isHlsUrl(low)&&window.Hls&&Hls.isSupported()){startHls(src);return}
+  if(streamKind==="mpd"||isDashUrl(low)){if(window.dashjs){startDash(src);return}if(cur&&cur.onFail)cur.onFail("DASH غير مدعوم هنا");return}
+  if((streamKind==="hls"||isHlsUrl(low))&&window.Hls&&Hls.isSupported()){startHls(src);return}
   video.onerror=function(){
     if(window.Hls&&Hls.isSupported()&&!hls&&!isDashUrl(low)&&!/\.(mp4|webm|mkv|m4v|mov|flv|avi|mp3|aac|m4a)(\?|$)/.test(low)){startHls(src);return}
-    if(cur&&cur.onFail)cur.onFail();};
+    if(cur&&cur.onFail)cur.onFail(video.error?("خطأ مشغل "+video.error.code):"تعذر بدء البث");};
   video.src=src;video.load();var p=video.play();if(p&&p.catch)p.catch(function(){});
-  if(isHlsUrl(low)&&!(window.Hls&&Hls.isSupported())){/* native HLS */}}
+  if((streamKind==="hls"||isHlsUrl(low))&&!(window.Hls&&Hls.isSupported())){/* native HLS */}}
 function startHls(src){try{hls=new Hls({startLevel:0,capLevelToPlayerSize:false,
     maxBufferLength:20,maxMaxBufferLength:40,backBufferLength:10,maxBufferSize:30*1000*1000,
     startFragPrefetch:true,testBandwidth:false,abrEwmaDefaultEstimate:150000,
-    manifestLoadingTimeOut:20000,manifestLoadingMaxRetry:3,manifestLoadingRetryDelay:800,
-    levelLoadingTimeOut:20000,levelLoadingMaxRetry:4,levelLoadingRetryDelay:800,
-    fragLoadingTimeOut:45000,fragLoadingMaxRetry:5,fragLoadingRetryDelay:600,
+    manifestLoadingTimeOut:12000,manifestLoadingMaxRetry:1,manifestLoadingRetryDelay:400,
+    levelLoadingTimeOut:12000,levelLoadingMaxRetry:1,levelLoadingRetryDelay:400,
+    fragLoadingTimeOut:20000,fragLoadingMaxRetry:2,fragLoadingRetryDelay:400,
     liveSyncDurationCount:3,enableWorker:true,lowLatencyMode:false,
     xhrSetup:function(xhr){xhr.withCredentials=false}});
   }catch(e){if(cur&&cur.onFail)cur.onFail();return}
@@ -500,9 +502,12 @@ function startHls(src){try{hls=new Hls({startLevel:0,capLevelToPlayerSize:false,
   hls.on(Hls.Events.LEVEL_SWITCHED,function(e,data){var l=hls.levels[data.level];if(l&&l.height)setQualityBadge(l.height+"p");
     if(!hlsAdapted){hlsAdapted=true;setTimeout(function(){try{if(hls)hls.currentLevel=-1}catch(err){}},4000)}});
   hls.on(Hls.Events.ERROR,function(e,data){if(!data||!data.fatal)return;
-    if(data.type===Hls.ErrorTypes.NETWORK_ERROR&&netRetries<3){netRetries++;pLoadingShow("انقطع البث، إعادة المحاولة...");$("player").classList.add("loading");try{hls.startLoad()}catch(err){}}
-    else if(data.type===Hls.ErrorTypes.MEDIA_ERROR&&netRetries<2){netRetries++;try{hls.recoverMediaError()}catch(err){}}
-    else if(cur&&cur.onFail)cur.onFail();
+    var code=data.response&&data.response.code?data.response.code:0;
+    // 401/403 من المصدر: فشل سريع للسيرفر التالي بدون إعادة محاولات
+    if(code===401||code===403){if(cur&&cur.onFail)cur.onFail("المصدر رد "+code);return}
+    if(data.type===Hls.ErrorTypes.NETWORK_ERROR&&netRetries<1){netRetries++;pLoadingShow("انقطع البث، إعادة المحاولة...");$("player").classList.add("loading");try{hls.startLoad()}catch(err){}}
+    else if(data.type===Hls.ErrorTypes.MEDIA_ERROR&&netRetries<1){netRetries++;try{hls.recoverMediaError()}catch(err){}}
+    else if(cur&&cur.onFail)cur.onFail(code?("المصدر رد "+code):"انقطع البث من المصدر");
     else showPlayerFail("تعذر تشغيل هذا المصدر، جرّب مصدرًا آخر");});}
 function dashLowest(){try{var reps=dash.getRepresentationsByType("video")||[],lo=-1;
   for(var i=0;i<reps.length;i++)if(lo<0||(reps[i].bandwidth||0)<(reps[lo].bandwidth||0))lo=i;
@@ -513,7 +518,7 @@ function startDash(src){try{dash=dashjs.MediaPlayer().create();
   dash.on(dashjs.MediaPlayer.events.STREAM_INITIALIZED,function(){dashLowest();gotData();
     setTimeout(function(){try{if(dash)dash.updateSettings({streaming:{abr:{autoSwitchBitrate:{video:true}}}})}catch(e){}},4000)});
   if(dashjs.MediaPlayer.events.FRAGMENT_LOADING_COMPLETED)dash.on(dashjs.MediaPlayer.events.FRAGMENT_LOADING_COMPLETED,gotData);
-  dash.on(dashjs.MediaPlayer.events.ERROR,function(){if(cur&&cur.onFail)cur.onFail()});
+  dash.on(dashjs.MediaPlayer.events.ERROR,function(){if(cur&&cur.onFail)cur.onFail("خطأ DASH من المصدر")});
   dash.on(dashjs.MediaPlayer.events.QUALITY_CHANGE_RENDERED,function(e){try{var r=e.newRepresentation||dash.getCurrentRepresentationForType("video");if(r&&r.height)setQualityBadge(r.height+"p")}catch(err){}});
   }catch(e){if(cur&&cur.onFail)cur.onFail()}}
 function onPlaying(){if($("player").classList.contains("hidden"))return;clearTimeout(loadTimer);loadTimer=null;netRetries=0;pLoadingHide();$("player").classList.remove("loading","failed");video.style.opacity="1";if(cur)cur.startedPlayback=true;applyResume();recordPlay(cur);updatePlayButton();actualQuality();showControls()}

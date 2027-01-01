@@ -13,9 +13,13 @@ import java.util.regex.Pattern;
 public final class Core {
     public static final String VHOST = "app.amirinexora.local";
     public static final String APP_NAME = "الأميري نكسورا";
-    public static final String APP_VERSION = "1.0.0";
-    public static final int APP_VERSION_CODE = 1;
+    public static final String APP_VERSION = "1.0.1";
+    public static final int APP_VERSION_CODE = 2;
     public static final String DEFAULT_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36";
+    /** UA جنرال من A2 نفسه: سيرفرات mono.json (جنرال وTOD على نفس المضيفات) تعمل به عند المستخدم. */
+    public static final String GENRAL_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36";
+    /** UA سطح المكتب الذي يستخدمه التطبيق الأساسي لحل بوابة govid. */
+    public static final String DESKTOP_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
 
     private static final Pattern URI_ATTR = Pattern.compile("URI=\"([^\"]*)\"");
     private static final SecureRandom RNG = new SecureRandom();

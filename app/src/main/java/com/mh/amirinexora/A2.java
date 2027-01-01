@@ -193,6 +193,21 @@ public final class A2 {
     private static final Pattern KV = Pattern.compile(
             "<span class=\"k\">(.*?)</span>\\s*<div class=\"v\"[^>]*>\\s*<code[^>]*>(.*?)</code>", Pattern.DOTALL);
 
+    private static final Pattern HEADER_NAME = Pattern.compile("^[A-Za-z0-9][A-Za-z0-9-]*$");
+
+    /** هيدر واحد من A2: يمر كله عدا Host/Content-Length/Connection، وباسم قياسي للمعروفة. */
+    static void putHeader(JSONObject headers, String k, String v) throws Exception {
+        if (k == null || v == null || v.isEmpty() || !HEADER_NAME.matcher(k).matches()) return;
+        if (k.equalsIgnoreCase("host") || k.equalsIgnoreCase("content-length")
+                || k.equalsIgnoreCase("connection")) return;
+        String name = k;
+        if (k.equalsIgnoreCase("user-agent")) name = "User-Agent";
+        else if (k.equalsIgnoreCase("referer")) name = "Referer";
+        else if (k.equalsIgnoreCase("origin")) name = "Origin";
+        else if (k.equalsIgnoreCase("cookie")) name = "Cookie";
+        headers.put(name, v);
+    }
+
     /** صفحة قناة: اسم + صورة + سيرفرات بجودات وروابط وهيدرز. */
     public static JSONObject channelDetail(String html) throws Exception {
         JSONObject out = new JSONObject();
@@ -215,22 +230,18 @@ public final class A2 {
             while (kv.find()) {
                 String k = stripTags(kv.group(1));
                 String v = unescape(kv.group(2));
-                if (k.contains("رابط التشغيل")) s.put("url", v);
-                else if (k.equalsIgnoreCase("User-Agent")) headers.put("User-Agent", v);
-                else if (k.equalsIgnoreCase("Referer")) headers.put("Referer", v);
-                else if (k.equalsIgnoreCase("Origin")) headers.put("Origin", v);
-                else if (k.equalsIgnoreCase("Headers")) {
+                if (k.contains("رابط التشغيل")) { s.put("url", v); continue; }
+                if (k.equalsIgnoreCase("Headers")) {
+                    // كل هيدرز A2 تمر كما هي (use-multi-hosts/key/id وغيرها)،
+                    // عدا ما يكسر الطلب: Host/Content-Length/Connection
                     for (String line : v.split("\n")) {
                         int c = line.indexOf(':');
-                        if (c > 0) {
-                            String hk = line.substring(0, c).trim();
-                            String hv = line.substring(c + 1).trim();
-                            if (hk.equalsIgnoreCase("user-agent")) headers.put("User-Agent", hv);
-                            else if (hk.equalsIgnoreCase("referer")) headers.put("Referer", hv);
-                            else if (hk.equalsIgnoreCase("origin")) headers.put("Origin", hv);
-                            else if (hk.equalsIgnoreCase("cookie")) headers.put("Cookie", hv);
-                        }
+                        if (c > 0) putHeader(headers, line.substring(0, c).trim(),
+                                line.substring(c + 1).trim());
                     }
+                } else {
+                    // مفاتيح مفردة مثل User-Agent/Referer/Origin/Cookie/ID
+                    putHeader(headers, k, v);
                 }
             }
             String rawUrl = s.optString("url");
