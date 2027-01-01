@@ -409,7 +409,7 @@ var ICON_PLAY='<svg viewBox="0 0 24 24" width="100%" height="100%" fill="current
 var ICON_PAUSE='<svg viewBox="0 0 24 24" width="100%" height="100%" fill="currentColor"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>';
 var ICON_VOL='<svg viewBox="0 0 24 24" width="100%" height="100%" fill="currentColor"><path d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4.5 4.5 0 0 1-1.5 3.35V8.65A4.5 4.5 0 0 1 16.5 12zm0-7.9v2.1a7.5 7.5 0 0 1 0 11.6v2.1a9.5 9.5 0 0 0 0-15.8z"/></svg>';
 var ICON_MUTE='<svg viewBox="0 0 24 24" width="100%" height="100%" fill="currentColor"><path d="M4 9v6h4l5 4V5L8 9H4zm12.2.4L14.8 10.8 16.5 12.5l-1.7 1.7 1.4 1.4 1.7-1.7 1.7 1.7 1.4-1.4-1.7-1.7 1.7-1.7-1.4-1.4-1.7 1.7-1.7-1.7z"/></svg>';
-var video=$("video"),hls=null,dash=null,cur=null,stretchMode=0,hideTimer=null,loadTimer=null,LOAD_WAIT=25000,netRetries=0,playGen=0,menuOpen=false,lastFocus=null;
+var video=$("video"),hls=null,dash=null,cur=null,stretchMode=0,hideTimer=null,loadTimer=null,LOAD_WAIT=60000,netRetries=0,playGen=0,menuOpen=false,lastFocus=null;
 var playerPlaybackRate=parseFloat(pref("speed","1"))||1;
 function proxyUrl(url,h){return "/proxy?u="+encodeURIComponent(url)+"&h="+encodeURIComponent(h||"")}
 function pLoadingShow(text){var l=$("pLoading");l.classList.remove("hidden");l.classList.remove("error");$("pLoadingText").textContent=text||""}
@@ -497,12 +497,12 @@ function startStream(url,h,streamKind){stopPlayback();try{video.currentTime=0}ca
     if(cur&&cur.onFail)cur.onFail(video.error?("خطأ مشغل "+video.error.code):"تعذر بدء البث");};
   video.src=src;video.load();var p=video.play();if(p&&p.catch)p.catch(function(){});
   if((streamKind==="hls"||isHlsUrl(low))&&!(window.Hls&&Hls.isSupported())){/* native HLS */}}
-function startHls(src){try{hls=new Hls({startLevel:0,capLevelToPlayerSize:false,
+function startHls(src){try{hls=new Hls({startLevel:-1,capLevelToPlayerSize:false,
     maxBufferLength:20,maxMaxBufferLength:40,backBufferLength:10,maxBufferSize:30*1000*1000,
     startFragPrefetch:true,testBandwidth:false,abrEwmaDefaultEstimate:150000,
-    manifestLoadingTimeOut:12000,manifestLoadingMaxRetry:1,manifestLoadingRetryDelay:400,
-    levelLoadingTimeOut:12000,levelLoadingMaxRetry:1,levelLoadingRetryDelay:400,
-    fragLoadingTimeOut:20000,fragLoadingMaxRetry:2,fragLoadingRetryDelay:400,
+    manifestLoadingTimeOut:20000,manifestLoadingMaxRetry:2,manifestLoadingRetryDelay:400,
+    levelLoadingTimeOut:20000,levelLoadingMaxRetry:2,levelLoadingRetryDelay:400,
+    fragLoadingTimeOut:60000,fragLoadingMaxRetry:3,fragLoadingRetryDelay:400,
     liveSyncDurationCount:3,enableWorker:true,lowLatencyMode:false,
     xhrSetup:function(xhr){xhr.withCredentials=false}});
   }catch(e){if(cur&&cur.onFail)cur.onFail();return}
@@ -512,7 +512,7 @@ function startHls(src){try{hls=new Hls({startLevel:0,capLevelToPlayerSize:false,
   hls.on(Hls.Events.MANIFEST_PARSED,function(e,data){
     if(data.levels&&data.levels.length){var lowest=0;
       data.levels.forEach(function(l,i){if((l.height||9999)<(data.levels[lowest].height||9999))lowest=i});
-      try{hls.currentLevel=lowest;hls.nextLevel=lowest}catch(err){}}
+      try{hls.nextLevel=lowest}catch(err){}}
     video.play().catch(function(){});});
   var hlsAdapted=false;
   hls.on(Hls.Events.LEVEL_SWITCHED,function(e,data){var l=hls.levels[data.level];if(l&&l.height)setQualityBadge(l.height+"p");

@@ -168,7 +168,7 @@ public final class Extractor {
                     String direct = sb.toString();
                     if (direct.startsWith("http")) {
                         return new Resolved(encodeNonAscii(direct), Core.DESKTOP_UA,
-                                "https://govid.live/", null, "");
+                                src, null, "");
                     }
                 }
             }

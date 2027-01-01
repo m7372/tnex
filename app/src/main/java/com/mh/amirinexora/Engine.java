@@ -371,8 +371,8 @@ public class Engine {
                 c = (HttpURLConnection) new URL(cur).openConnection();
                 Api.relax(c, cur);
                 c.setInstanceFollowRedirects(false);
-                c.setConnectTimeout(7000);
-                c.setReadTimeout(13000);
+                c.setConnectTimeout(10000);
+                c.setReadTimeout(30000);
                 c.setUseCaches(false);
                 if (headers != null) {
                     for (Map.Entry<String, String> e : headers.entrySet()) {
@@ -421,6 +421,52 @@ public class Engine {
         try { if (up.stream != null) up.stream.close(); } catch (Exception ignored) { }
     }
 
+    /** كوكيز المصدر لكل مضيف: الأساسي (ExoPlayer) يحملها من القائمة إلى المقاطع، والبروكسي كان يرميها. */
+    private static final Map<String, Map<String, String>> COOKIES = new HashMap<>();
+
+    private static String hostOf(String url) {
+        try { String h = new URL(url).getHost(); return h == null ? "" : h.toLowerCase(Locale.ROOT); }
+        catch (Exception ex) { return ""; }
+    }
+
+    private static void storeCookies(String url, HttpURLConnection c) {
+        try {
+            java.util.List<String> sc = c.getHeaderFields().get("Set-Cookie");
+            if (sc == null || sc.isEmpty()) return;
+            String host = hostOf(url);
+            synchronized (COOKIES) {
+                Map<String, String> jar = COOKIES.get(host);
+                if (jar == null) { jar = new HashMap<>(); COOKIES.put(host, jar); }
+                for (String v : sc) {
+                    String pair = v.split(";", 2)[0].trim();
+                    int eq = pair.indexOf('=');
+                    if (eq > 0) jar.put(pair.substring(0, eq).trim(), pair.substring(eq + 1).trim());
+                }
+            }
+        } catch (Exception ignored) { }
+    }
+
+    private static String cookieHeader(String url) {
+        synchronized (COOKIES) {
+            Map<String, String> jar = COOKIES.get(hostOf(url));
+            if (jar == null || jar.isEmpty()) return "";
+            StringBuilder sb = new StringBuilder();
+            for (Map.Entry<String, String> en : jar.entrySet()) {
+                if (sb.length() > 0) sb.append("; ");
+                sb.append(en.getKey()).append("=").append(en.getValue());
+            }
+            return sb.toString();
+        }
+    }
+
+    private static boolean isMediaUrl(String url) {
+        String p = url == null ? "" : url.toLowerCase(Locale.ROOT);
+        int q = p.indexOf('?'); if (q >= 0) p = p.substring(0, q);
+        return p.endsWith(".ts") || p.endsWith(".m4s") || p.endsWith(".mp4") || p.endsWith(".m4v")
+                || p.endsWith(".aac") || p.endsWith(".mp3") || p.endsWith(".key") || p.endsWith(".webm")
+                || p.endsWith(".mkv") || p.contains("/seg") || p.contains("segment");
+    }
+
     private static Upstream fetchWithFallback(String url, Map<String, String> headers, String range) throws Exception {
         Set<String> uas = new LinkedHashSet<>();
         String primary = headers.get("User-Agent");
@@ -431,11 +477,19 @@ public class Engine {
         uas.add(Core.DEFAULT_UA);
         uas.add("Lavf/60.16.100");
         java.util.List<String> list = new java.util.ArrayList<>(uas);
+        // المقاطع: طلب واحد بالهيدرز الأصلية كما في الأساسي؛ تسلسل UA على 5xx كان يتجاوز مهلة المشغل فينقطع البث
+        if (isMediaUrl(url) || (range != null && !range.isEmpty())) {
+            list = new java.util.ArrayList<>(list.subList(0, 1));
+        }
         Upstream lastUp = null;
         for (int i = 0; i < list.size(); i++) {
             Map<String, String> h = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
             if (headers != null) h.putAll(headers);
             h.put("User-Agent", list.get(i));
+            if (!h.containsKey("Cookie")) {
+                String ck = cookieHeader(url);
+                if (!ck.isEmpty()) h.put("Cookie", ck);
+            }
             Upstream up;
             try {
                 up = fetch(url, h, range);
@@ -444,6 +498,7 @@ public class Engine {
                 throw ex;
             }
             if (up.code < 400) {
+                storeCookies(up.finalUrl, up.conn);
                 closeUpstream(lastUp);
                 return up;
             }
